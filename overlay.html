@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>OBS Lower Third &amp; Running Text Overlay (1920x1080)</title>
+  <style>
+    :root {
+      --lt-transition: 0.65s;
+      --rt-transition: 0.65s;
+      --rt-scroll-duration: 24s;
+      --green-dark: #006c33;
+      --green-mid: #009c49;
+      --green-bright: #00b856;
+      --gold-dark: #c99700;
+      --gold-mid: #f2c200;
+      --gold-light: #ffe055;
+      --teal-dark: #082e2b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI", "Inter", system-ui, -apple-system, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    /* =========================
+       LOWER THIRD (BOTTOM ZONE)
+       ========================= */
+    .lower-third-wrap {
+      position: absolute;
+      left: 96px;
+      bottom: 24px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      transform-origin: left center;
+      opacity: 0;
+      clip-path: inset(-28px 100% -28px -28px);
+      transform: translate3d(-24px, 0, 0);
+      transition:
+        opacity var(--lt-transition) cubic-bezier(0.22, 1, 0.36, 1),
+        clip-path var(--lt-transition) cubic-bezier(0.22, 1, 0.36, 1),
+        transform var(--lt-transition) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lower-third-wrap.visible {
+      opacity: 1;
+      clip-path: inset(-28px -28px -28px -28px);
+      transform: translate3d(0, 0, 0);
+    }
+
+    .lt-rosette {
+      position: relative;
+      z-index: 4;
+      width: 146px;
+      height: 146px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+      transition: transform var(--lt-transition) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lower-third-wrap.visible .lt-rosette {
+      animation: rotarySpin 14s linear infinite;
+    }
+
+    .lower-third-wrap:not(.visible) .lt-rosette {
+      transform: rotate(-22deg);
+      animation-play-state: paused;
+    }
+
+    @keyframes rotarySpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .lt-ribbons {
+      position: relative;
+      z-index: 2;
+      margin-left: -62px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+    }
+
+    .lt-name-bar {
+      min-width: 440px;
+      max-width: 1480px;
+      height: 60px;
+      padding: 0 56px 0 76px;
+      display: flex;
+      align-items: center;
+      background: linear-gradient(90deg, var(--green-dark) 0%, var(--green-mid) 45%, var(--green-bright) 100%);
+      clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 100%, 0 100%);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .lt-name {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      line-height: 1.1;
+      white-space: nowrap;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    }
+
+    .lt-subtitle-bar {
+      min-width: 340px;
+      max-width: 1280px;
+      height: 40px;
+      margin-top: -1px;
+      margin-left: 16px;
+      padding: 0 46px 0 60px;
+      display: flex;
+      align-items: center;
+      background: linear-gradient(90deg, var(--gold-dark) 0%, var(--gold-mid) 55%, var(--gold-light) 100%);
+      clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 100%, 0 100%);
+    }
+
+    .lt-subtitle {
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.25px;
+      line-height: 1.15;
+      white-space: nowrap;
+      text-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.36);
+    }
+
+    /* =========================
+       RUNNING TEXT (BOTTOM ZONE)
+       ========================= */
+    .running-text-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 92px;
+      display: flex;
+      align-items: flex-end;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .running-text-wrap.visible {
+      opacity: 1;
+    }
+
+    .rt-bar {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background-color: #036928;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(0, 210, 88, 0.14) 0px, rgba(0, 210, 88, 0.14) 12px, transparent 12px, transparent 24px),
+        repeating-linear-gradient(-45deg, rgba(0, 180, 72, 0.16) 0px, rgba(0, 180, 72, 0.16) 12px, transparent 12px, transparent 24px),
+        linear-gradient(180deg, #007d33 0%, #00a542 50%, #006b2b 100%);
+      border-top: 4px solid var(--gold-mid);
+      border-bottom: 4px solid var(--gold-mid);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.32);
+      opacity: 1;
+      clip-path: inset(0 0% 0 0%);
+      transition:
+        opacity var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1),
+        clip-path var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .running-text-wrap:not(.visible) .rt-bar {
+      opacity: 0;
+      clip-path: inset(0 50% 0 50%);
+    }
+
+    .rt-marquee-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding-left: 340px;
+      padding-right: 170px;
+    }
+
+    .rt-marquee-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+      animation: rtScroll var(--rt-scroll-duration) linear infinite;
+    }
+
+    .running-text-wrap:not(.visible) .rt-marquee-track {
+      animation-play-state: paused;
+    }
+
+    .rt-marquee-item {
+      font-size: 38px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+      padding-right: 96px;
+      line-height: 1;
+      -webkit-text-stroke: 2px #062111;
+      paint-order: stroke fill;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes rtScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Left & Right slanted green caps matching screenshot */
+    .rt-cap-left {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      z-index: 4;
+      width: 382px;
+      height: 92px;
+      padding: 0 56px 0 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: linear-gradient(160deg, var(--green-bright) 0%, var(--green-mid) 45%, var(--green-dark) 100%);
+      clip-path: polygon(0 0, calc(100% - 56px) 0, 100% 100%, 0 100%);
+      filter: drop-shadow(4px 0 12px rgba(0, 0, 0, 0.36));
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1),
+        transform var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .running-text-wrap:not(.visible) .rt-cap-left {
+      opacity: 0;
+      transform: translate3d(-100%, 0, 0);
+    }
+
+    .rt-date {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .rt-time {
+      font-size: 27px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .rt-cap-right {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      width: 174px;
+      height: 92px;
+      background: linear-gradient(200deg, var(--green-bright) 0%, var(--green-mid) 45%, var(--green-dark) 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 56px 100%);
+      filter: drop-shadow(-4px 0 12px rgba(0, 0, 0, 0.36));
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1),
+        transform var(--rt-transition) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .running-text-wrap:not(.visible) .rt-cap-right {
+      opacity: 0;
+      transform: translate3d(100%, 0, 0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Reusable Ornate Islamic Emerald & Gold Medallion SVG -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="goldRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#b98316" />
+        <stop offset="45%" stop-color="#f7d560" />
+        <stop offset="100%" stop-color="#a87010" />
+      </linearGradient>
+      <radialGradient id="tealCenterGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#0f5a4a" />
+        <stop offset="75%" stop-color="#07312c" />
+        <stop offset="100%" stop-color="#041e1c" />
+      </radialGradient>
+
+      <symbol id="islamicMedallion" viewBox="0 0 140 140">
+        <g transform="translate(70,70)">
+          <!-- Outer scalloped emerald/gold ring -->
+          <circle cx="0" cy="0" r="64" fill="#062c28" stroke="url(#goldRingGrad)" stroke-width="2.5" />
+          <g fill="#083a34" stroke="url(#goldRingGrad)" stroke-width="1.4">
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(0)" />
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(22.5)" />
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(45)" />
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(67.5)" />
+          </g>
+          <!-- Middle intricate gold dots / filigree ring -->
+          <circle cx="0" cy="0" r="52" fill="url(#tealCenterGrad)" stroke="url(#goldRingGrad)" stroke-width="2.4" />
+          <circle cx="0" cy="0" r="44" fill="none" stroke="#f0c84b" stroke-width="1.2" stroke-dasharray="3 4" />
+          <!-- 12 small outer diamond accents -->
+          <g fill="#f5cf58">
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(0)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(30)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(60)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(90)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(120)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(150)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(180)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(210)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(240)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(270)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(300)" />
+            <polygon points="0,-57 3,-52 0,-47 -3,-52" transform="rotate(330)" />
+          </g>
+          <!-- Inner 8-point geometric star -->
+          <g fill="#0b463d" stroke="#f2ca4d" stroke-width="1.6">
+            <rect x="-27" y="-27" width="54" height="54" rx="2" />
+            <rect x="-27" y="-27" width="54" height="54" rx="2" transform="rotate(45)" />
+          </g>
+          <!-- 8 White & Gold Petals -->
+          <g stroke="#b87e12" stroke-width="1">
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(0)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(45)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(90)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(135)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(180)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(225)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(270)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(315)" />
+          </g>
+          <!-- Core medallion -->
+          <circle cx="0" cy="0" r="9.5" fill="#07312c" stroke="url(#goldRingGrad)" stroke-width="2" />
+          <polygon points="0,-6 1.8,-1.8 6,0 1.8,1.8 0,6 -1.8,1.8 -6,0 -1.8,-1.8" fill="#fffdf4" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="stage">
+    <!-- LOWER THIRD (Bottom zone, mutually exclusive with Running Text) -->
+    <section id="lowerThirdWrap" class="lower-third-wrap visible" aria-live="polite">
+      <svg class="lt-rosette" viewBox="0 0 140 140" aria-hidden="true">
+        <use href="#islamicMedallion" />
+      </svg>
+      <div class="lt-ribbons">
+        <div class="lt-name-bar">
+          <div class="lt-name" id="ltName">Habib Abdillah Yahya Al Habsy</div>
+        </div>
+        <div class="lt-subtitle-bar" id="ltSubBar">
+          <div class="lt-subtitle" id="ltSubtitle">Majelis Ta'lim Ahbaabul Musthofa</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUNNING TEXT (Bottom zone, mutually exclusive with Lower Third) -->
+    <section id="runningTextWrap" class="running-text-wrap" aria-live="polite">
+      <div class="rt-cap-left">
+        <div class="rt-date" id="rtDate">24 Desember 2026</div>
+        <div class="rt-time" id="rtTime">16:37:53</div>
+      </div>
+      <div class="rt-bar">
+        <div class="rt-marquee-viewport">
+          <div class="rt-marquee-track" id="rtTrack">
+            <span class="rt-marquee-item" id="rtItem1">Imsak: 04:29 | Subuh: 04:39 | Terbit: 05:53 | Dzhuhur: 12:08 | Ashar: 15:32 | Maghrib: 18:19 | Isya: 19:33</span>
+            <span class="rt-marquee-item" id="rtItem2">Imsak: 04:29 | Subuh: 04:39 | Terbit: 05:53 | Dzhuhur: 12:08 | Ashar: 15:32 | Maghrib: 18:19 | Isya: 19:33</span>
+          </div>
+        </div>
+      </div>
+      <div class="rt-cap-right" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'obs_lower_third_state_v2';
+      const CHANNEL_NAME = 'obs_lower_third_channel_v2';
+
+      const MONTHS_ID = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+
+      const DEFAULT_STATE = {
+        lowerThird: {
+          visible: true,
+          transition: 0.65,
+          timeShow: 0,
+          interval: 0,
+          activeIndex: 0,
+          speakers: [
+            { id: 'sp-1', name: 'Habib Abdillah Yahya Al Habsy', subtitle: "Majelis Ta'lim Ahbaabul Musthofa" },
+            { id: 'sp-2', name: 'Habib Syech Bin Abdul Qodir Assegaf', subtitle: "Majelis Ta'lim Ahbaabul Musthofa" }
+          ]
+        },
+        runningText: {
+          visible: false,
+          enabled: true,
+          remainingMs: 0,
+          endsAt: null,
+          transition: 0.65,
+          timeShow: 0,
+          interval: 0,
+          activeIndex: 0,
+          prayerCity: 'Pelaihari',
+          items: [
+            { id: 'rt-1', content: 'Imsak: 04:29 | Subuh: 04:39 | Terbit: 05:53 | Dzhuhur: 12:08 | Ashar: 15:32 | Maghrib: 18:19 | Isya: 19:33' },
+            { id: 'rt-2', content: "Selamat Datang di Majelis Ta'lim Ahbaabul Musthofa • Mohon menjaga ketertiban dan kekhusyukan selama acara berlangsung." }
+          ]
+        }
+      };
+
+      let state = loadState();
+      let ltHideTimer = null;
+      let ltIntervalTimer = null;
+      let rtHideTimer = null;
+      let rtIntervalTimer = null;
+
+      const ltWrap = document.getElementById('lowerThirdWrap');
+      const ltName = document.getElementById('ltName');
+      const ltSubBar = document.getElementById('ltSubBar');
+      const ltSubtitle = document.getElementById('ltSubtitle');
+
+      const rtWrap = document.getElementById('runningTextWrap');
+      const rtItem1 = document.getElementById('rtItem1');
+      const rtItem2 = document.getElementById('rtItem2');
+      const rtDate = document.getElementById('rtDate');
+      const rtTime = document.getElementById('rtTime');
+
+      function updateClock() {
+        const now = new Date();
+        const dd = now.getDate();
+        const mm = MONTHS_ID[now.getMonth()];
+        const yyyy = now.getFullYear();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        const sec = String(now.getSeconds()).padStart(2, '0');
+        rtDate.textContent = `${dd} ${mm} ${yyyy}`;
+        rtTime.textContent = `${hh}:${min}:${sec}`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function persistLocal() {
+        try {
+          const raw = JSON.stringify(state);
+          lastRawState = raw;
+          localStorage.setItem(STORAGE_KEY, raw);
+        } catch (e) {}
+      }
+
+      function clearLtTimers() {
+        if (ltHideTimer) { clearTimeout(ltHideTimer); ltHideTimer = null; }
+        if (ltIntervalTimer) { clearTimeout(ltIntervalTimer); ltIntervalTimer = null; }
+      }
+
+      function clearRtTimers() {
+        if (rtHideTimer) { clearTimeout(rtHideTimer); rtHideTimer = null; }
+        if (rtIntervalTimer) { clearTimeout(rtIntervalTimer); rtIntervalTimer = null; }
+      }
+
+      function applyState(nextState, triggerTimers) {
+        state = nextState || state;
+
+        // Enforce mutual exclusion: if both somehow true, prioritize lowerThird
+        if (state.lowerThird.visible && state.runningText.visible) {
+          state.runningText.visible = false;
+        }
+
+        // Lower Third
+        const lt = state.lowerThird;
+        document.documentElement.style.setProperty('--lt-transition', `${Math.max(0.1, Number(lt.transition) || 0.65)}s`);
+        const speaker = lt.speakers[lt.activeIndex] || lt.speakers[0] || { name: 'Nama Pembicara', subtitle: 'Subtitle' };
+        ltName.textContent = speaker.name || '';
+        ltSubtitle.textContent = speaker.subtitle || '';
+        ltSubBar.style.display = speaker.subtitle ? 'flex' : 'none';
+        ltWrap.classList.toggle('visible', !!lt.visible);
+
+        // Running Text
+        const rt = state.runningText;
+        document.documentElement.style.setProperty('--rt-transition', `${Math.max(0.1, Number(rt.transition) || 0.65)}s`);
+        const item = rt.items[rt.activeIndex] || rt.items[0] || { content: 'Running text content...' };
+        const text = item.content || '';
+        rtItem1.textContent = text;
+        rtItem2.textContent = text;
+        const speedDur = Math.max(12, Math.min(48, Math.round(text.length * 0.22)));
+        document.documentElement.style.setProperty('--rt-scroll-duration', `${speedDur}s`);
+        rtWrap.classList.toggle('visible', !!rt.visible);
+
+        if (triggerTimers) {
+          clearLtTimers();
+          clearRtTimers();
+
+          if (lt.visible && Number(lt.timeShow) > 0) {
+            ltHideTimer = setTimeout(() => {
+              state.lowerThird.visible = false;
+              ltWrap.classList.remove('visible');
+
+              // Auto-resume Running Text if it is still enabled & has time left
+              if (state.runningText.enabled) {
+                const rtShowSec = Number(state.runningText.timeShow) || 0;
+                if (rtShowSec === 0) {
+                  state.runningText.visible = true;
+                  state.runningText.endsAt = null;
+                } else if (Number(state.runningText.remainingMs) > 500) {
+                  state.runningText.visible = true;
+                  state.runningText.endsAt = Date.now() + Number(state.runningText.remainingMs);
+                } else {
+                  state.runningText.enabled = false;
+                  state.runningText.remainingMs = 0;
+                }
+              }
+
+              persistLocal();
+              applyState(state, true);
+
+              if (Number(lt.interval) > 0) {
+                ltIntervalTimer = setTimeout(() => {
+                  if (state.runningText.visible && Number(state.runningText.timeShow) > 0 && state.runningText.endsAt) {
+                    state.runningText.remainingMs = Math.max(0, state.runningText.endsAt - Date.now());
+                  }
+                  state.runningText.visible = false;
+                  state.lowerThird.visible = true;
+                  persistLocal();
+                  applyState(state, true);
+                }, Number(lt.interval) * 1000);
+              }
+            }, Number(lt.timeShow) * 1000);
+          }
+
+          if (rt.visible && Number(rt.timeShow) > 0) {
+            const waitMs = rt.endsAt ? Math.max(200, rt.endsAt - Date.now()) : Number(rt.timeShow) * 1000;
+            if (!rt.endsAt) rt.endsAt = Date.now() + waitMs;
+            rtHideTimer = setTimeout(() => {
+              state.runningText.visible = false;
+              state.runningText.enabled = false;
+              state.runningText.remainingMs = 0;
+              state.runningText.endsAt = null;
+              rtWrap.classList.remove('visible');
+              persistLocal();
+              if (Number(rt.interval) > 0) {
+                rtIntervalTimer = setTimeout(() => {
+                  if (!state.lowerThird.visible) {
+                    state.runningText.enabled = true;
+                    state.runningText.visible = true;
+                    state.runningText.remainingMs = Number(rt.timeShow) * 1000;
+                    state.runningText.endsAt = Date.now() + state.runningText.remainingMs;
+                    persistLocal();
+                    applyState(state, true);
+                  }
+                }, Number(rt.interval) * 1000);
+              }
+            }, waitMs);
+          }
+        }
+      }
+
+      // BroadcastChannel listener
+      try {
+        const channel = new BroadcastChannel(CHANNEL_NAME);
+        channel.onmessage = (event) => {
+          if (event.data && event.data.type === 'STATE_UPDATE') {
+            applyState(event.data.state, event.data.triggerTimers !== false);
+          }
+        };
+      } catch (e) {}
+
+      // localStorage listener + lightweight polling (400ms)
+      var lastRawState = '';
+      try { lastRawState = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) {}
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY && event.newValue && event.newValue !== lastRawState) {
+          lastRawState = event.newValue;
+          try {
+            applyState(JSON.parse(event.newValue), true);
+          } catch (e) {}
+        }
+      });
+
+      setInterval(() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw && raw !== lastRawState) {
+            lastRawState = raw;
+            applyState(JSON.parse(raw), true);
+          }
+        } catch (e) {}
+      }, 400);
+
+      updateClock();
+      setInterval(updateClock, 1000);
+      applyState(state, false);
+    })();
+  </script>
+</body>
+</html>

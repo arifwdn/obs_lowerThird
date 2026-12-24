@@ -1,81 +1,1150 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lower Third Controller</title>
-    <link rel="stylesheet" href="src/controller.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Lower Third &amp; Running Text Controller (1080x1920)</title>
+  <style>
+    :root {
+      --bg-cream: #f2efe2;
+      --card-bg: #f4f1e4;
+      --ink: #171717;
+      --ink-muted: #525049;
+      --green: #007d3c;
+      --green-mid: #009c49;
+      --green-bright: #00b856;
+      --green-hover: #006430;
+      --red: #ff3b30;
+      --red-hover: #df2c22;
+      --gold: #e6be5a;
+      --gold-mid: #f2c200;
+      --gold-dark: #c99700;
+      --gold-hover: #d4aa42;
+      --white: #ffffff;
+      --border-dark: #1d1d1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-cream);
+      color: var(--ink);
+      font-family: "Segoe UI", "Inter", system-ui, -apple-system, Arial, sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .dock-shell {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 0;
+    }
+
+    .dock-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--ink);
+    }
+
+    .sync-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #dff0e6;
+      color: var(--green);
+      border: 1px solid #a8d4ba;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-mid);
+    }
+
+    .api-box {
+      background: #e9f5ed;
+      border: 1.5px solid #a9d6b9;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .api-box-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .api-box-row .pill-input {
+      height: 38px;
+      font-size: 13px;
+      text-align: left;
+      padding: 0 14px;
+      flex: 1;
+    }
+
+    .api-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .api-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #214e36;
+    }
+
+    .api-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-note {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      background: #e9e5d5;
+      border-radius: 12px;
+      padding: 9px 14px;
+      line-height: 1.4;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 2.5px solid var(--border-dark);
+      border-radius: 22px;
+      padding: 18px 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .status-pill.live { background: var(--green); color: #fff; }
+    .status-pill.hidden { background: #dfdace; color: #5b574c; }
+
+    .sub-label {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      color: var(--ink);
+      margin-bottom: -4px;
+    }
+
+    /* Live Mini Previews matching new green/gold design */
+    .preview-box {
+      width: 100%;
+      padding: 8px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+
+    .preview-lt {
+      display: flex;
+      align-items: center;
+      max-width: 100%;
+    }
+
+    .preview-lt-rosette {
+      width: 66px;
+      height: 66px;
+      flex-shrink: 0;
+      z-index: 3;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+    }
+
+    .preview-lt-ribbons {
+      margin-left: -28px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      max-width: calc(100% - 38px);
+    }
+
+    .preview-lt-name-bar {
+      background: linear-gradient(90deg, var(--green) 0%, var(--green-mid) 50%, var(--green-bright) 100%);
+      padding: 6px 26px 6px 34px;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+      max-width: 100%;
+    }
+
+    .preview-lt-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-lt-sub-bar {
+      background: linear-gradient(90deg, var(--gold-dark) 0%, var(--gold-mid) 60%, #ffe055 100%);
+      margin-left: 8px;
+      padding: 4px 22px 4px 26px;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+      max-width: calc(100% - 8px);
+    }
+
+    .preview-lt-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-rt {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+
+    .preview-rt-bar {
+      width: 100%;
+      height: 36px;
+      background: linear-gradient(180deg, #007d33 0%, #00a542 50%, #006b2b 100%);
+      border-top: 2.5px solid var(--gold-mid);
+      border-bottom: 2.5px solid var(--gold-mid);
+      display: flex;
+      align-items: center;
+      padding: 0 44px 0 120px;
+      overflow: hidden;
+    }
+
+    .preview-rt-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .preview-rt-left {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 44px;
+      width: 126px;
+      padding: 0 20px 0 10px;
+      background: linear-gradient(160deg, var(--green-bright), var(--green-mid), var(--green));
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 0 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      color: #fff;
+      z-index: 2;
+    }
+
+    .preview-rt-date { font-size: 9px; font-weight: 700; line-height: 1.2; }
+    .preview-rt-time { font-size: 10.5px; font-weight: 800; line-height: 1.2; }
+
+    .preview-rt-right {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      height: 44px;
+      width: 44px;
+      background: linear-gradient(200deg, var(--green-bright), var(--green-mid), var(--green));
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%);
+      z-index: 2;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn-row-right {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      font-weight: 700;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-lg {
+      height: 46px;
+      border-radius: 10px;
+      font-size: 16px;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-rect { border-radius: 4px; }
+
+    .btn-right-primary {
+      min-width: 170px;
+      height: 44px;
+      border-radius: 10px;
+      font-size: 15px;
+      color: #fff;
+      padding: 0 24px;
+    }
+
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { background: var(--green-hover); }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { background: var(--red-hover); }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-gold:hover { background: var(--gold-hover); }
+    .btn-neutral { background: #dcd7c9; color: #222; }
+    .btn-neutral:hover { background: #cbc5b4; }
+
+    /* Inputs */
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .setting-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding-left: 12px;
+    }
+
+    .pill-input,
+    .pill-textarea {
+      width: 100%;
+      background: var(--white);
+      border: 1.5px solid #e4e0d2;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+    }
+
+    .pill-input {
+      height: 44px;
+      border-radius: 999px;
+      padding: 0 18px;
+    }
+
+    .pill-textarea {
+      min-height: 112px;
+      border-radius: 18px;
+      padding: 14px 18px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .pill-input::placeholder,
+    .pill-textarea::placeholder {
+      color: #363634;
+      font-weight: 700;
+    }
+
+    .pill-input:focus,
+    .pill-textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(0, 125, 60, 0.14);
+    }
+
+    /* Item Lists */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: var(--white);
+      border: 1.5px solid #e4e0d2;
+      border-radius: 999px;
+      padding: 7px 9px 7px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-card.active {
+      border-color: var(--green);
+      background: #eef9f2;
+    }
+
+    .item-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .empty-msg {
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-muted);
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0d3a24;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 10px; }
+      .card { padding: 14px 12px 16px; border-radius: 18px; }
+      .item-card { border-radius: 16px; flex-wrap: wrap; padding: 10px 12px; }
+      .item-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="goldRingGradC" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#b98316" />
+        <stop offset="45%" stop-color="#f7d560" />
+        <stop offset="100%" stop-color="#a87010" />
+      </linearGradient>
+      <radialGradient id="tealCenterGradC" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#0f5a4a" />
+        <stop offset="75%" stop-color="#07312c" />
+        <stop offset="100%" stop-color="#041e1c" />
+      </radialGradient>
+      <symbol id="medallionC" viewBox="0 0 140 140">
+        <g transform="translate(70,70)">
+          <circle cx="0" cy="0" r="64" fill="#062c28" stroke="url(#goldRingGradC)" stroke-width="2.5" />
+          <g fill="#083a34" stroke="url(#goldRingGradC)" stroke-width="1.4">
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(0)" />
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(22.5)" />
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(45)" />
+            <rect x="-46" y="-46" width="92" height="92" rx="4" transform="rotate(67.5)" />
+          </g>
+          <circle cx="0" cy="0" r="52" fill="url(#tealCenterGradC)" stroke="url(#goldRingGradC)" stroke-width="2.4" />
+          <g fill="#0b463d" stroke="#f2ca4d" stroke-width="1.6">
+            <rect x="-27" y="-27" width="54" height="54" rx="2" />
+            <rect x="-27" y="-27" width="54" height="54" rx="2" transform="rotate(45)" />
+          </g>
+          <g stroke="#b87e12" stroke-width="1">
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(0)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(45)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(90)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(135)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(180)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(225)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#fffdf4" transform="rotate(270)" />
+            <path d="M0,-33 C7,-23 8,-14 0,-6 C-8,-14 -7,-23 0,-33 Z" fill="#f5cc53" transform="rotate(315)" />
+          </g>
+          <circle cx="0" cy="0" r="9.5" fill="#07312c" stroke="url(#goldRingGradC)" stroke-width="2" />
+          <polygon points="0,-6 1.8,-1.8 6,0 1.8,1.8 0,6 -1.8,1.8 -6,0 -1.8,-1.8" fill="#fffdf4" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
 
-    <div class="header">
-        <span class="icon">🕌</span>
-        <h1>LOWER THIRD CONTROLLER</h1>
+  <div class="dock-shell">
+    <header class="dock-header">
+      <div class="dock-title">CONTROLLER</div>
+      <span class="sync-badge"><span class="sync-dot"></span>OBS Sync Ready</span>
+    </header>
+
+    <div class="mode-note">
+      Mode bergantian aktif: saat <strong>Lower Third</strong> selesai/di-Hide, <strong>Running Text</strong> otomatis dibuka kembali jika sebelumnya aktif dan waktunya masih tersisa.
     </div>
 
-    <div class="card">
-        <div class="section-title">
-            <span class="status-dot"></span> LIVE ON-AIR
-        </div>
-        <div class="display-box text-preview">
-            <div id="live-title">HABIB SYECH BIN ABDUL QODIR AS SEGAF</div>
-            <div id="live-desc">MAJELIS AHBAABUL MUSTHOFA</div>
-        </div>
-        <div class="btn-group">
-            <button id="btn-show-live" class="btn btn-green">SHOW</button>
-            <button id="btn-hide-live" class="btn btn-red">HIDE</button>
-        </div>
-    </div>
+    <!-- CARD 1: LOWER THIRD -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">LOWER THIRD</div>
+        <span id="ltStatusPill" class="status-pill live">LIVE</span>
+      </div>
 
-    <div class="card">
-        <div class="section-title">⚙️ SETTINGS</div>
-            <div class="input-group">
-                <label>IN-OUT (s)</label>
-                <input type="number" id="setting-inout" value="1" min="0" step="0.1">
+      <div class="sub-label">Control</div>
+      <div class="preview-box">
+        <div class="preview-lt">
+          <svg class="preview-lt-rosette" viewBox="0 0 140 140"><use href="#medallionC" /></svg>
+          <div class="preview-lt-ribbons">
+            <div class="preview-lt-name-bar">
+              <div class="preview-lt-name" id="ltPreviewName">Habib Abdillah Yahya Al Habsy</div>
             </div>
-            <div class="input-group">
-                <label>ACTIVE (s)</label>
-                <input type="number" id="setting-active" value="5" min="0">
+            <div class="preview-lt-sub-bar" id="ltPreviewSubBar">
+              <div class="preview-lt-sub" id="ltPreviewSub">Majelis Ta'lim Ahbaabul Musthofa</div>
             </div>
-            <div class="input-group">
-                <label>INTERVAL (s)</label>
-                <input type="number" id="setting-interval" value="0" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="ltShowBtn" class="btn-lg btn-rect btn-green" type="button">Show</button>
+        <button id="ltHideBtn" class="btn-lg btn-rect btn-red" type="button">Hide</button>
+      </div>
+
+      <div class="sub-label">Settings</div>
+      <div class="field-stack">
+        <label class="setting-row"><span class="setting-label">Transition time (second)</span><input id="ltTransition" class="pill-input" type="number" step="0.1" min="0.1" placeholder="Transition time (second)" /></label>
+        <label class="setting-row"><span class="setting-label">Time show (second) — 0 = tetap tampil</span><input id="ltTimeShow" class="pill-input" type="number" step="1" min="0" placeholder="Time show (second)" /></label>
+        <label class="setting-row"><span class="setting-label">Interval (second) — 0 = manual</span><input id="ltInterval" class="pill-input" type="number" step="1" min="0" placeholder="Interval (second)" /></label>
+      </div>
+      <div class="btn-row">
+        <button id="ltSaveSettings" class="btn-lg btn-green" type="button">Save</button>
+        <button id="ltResetSettings" class="btn-lg btn-red" type="button">Reset</button>
+      </div>
+
+      <div class="sub-label">Add Speakers</div>
+      <div class="field-stack">
+        <input id="ltInputName" class="pill-input" type="text" placeholder="Name (Title)" />
+        <input id="ltInputSub" class="pill-input" type="text" placeholder="Subtitle" />
+      </div>
+      <div class="btn-row-right">
+        <button id="ltCancelEdit" class="btn-right-primary btn-neutral" type="button" style="display:none;min-width:110px;">Cancel</button>
+        <button id="ltAddSpeaker" class="btn-right-primary btn-green" type="button">Add</button>
+      </div>
+
+      <div class="sub-label">Speakers</div>
+      <div id="speakersList" class="item-list"></div>
+    </section>
+
+    <!-- CARD 2: RUNNING TEXT -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">RUNNING TEXT</div>
+        <span id="rtStatusPill" class="status-pill hidden">HIDDEN</span>
+      </div>
+
+      <div class="sub-label">Control</div>
+      <div class="preview-box">
+        <div class="preview-rt">
+          <div class="preview-rt-left">
+            <div class="preview-rt-date" id="rtPreviewDate">24 Des 2026</div>
+            <div class="preview-rt-time" id="rtPreviewTime">16:37:53</div>
+          </div>
+          <div class="preview-rt-bar">
+            <div class="preview-rt-text" id="rtPreviewText">Imsak: 04:29 | Subuh: 04:39 | Terbit: 05:53...</div>
+          </div>
+          <div class="preview-rt-right"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="rtShowBtn" class="btn-lg btn-rect btn-green" type="button">Show</button>
+        <button id="rtHideBtn" class="btn-lg btn-rect btn-red" type="button">Hide</button>
+      </div>
+
+      <div class="sub-label">Settings</div>
+      <div class="field-stack">
+        <label class="setting-row"><span class="setting-label">Transition time (second)</span><input id="rtTransition" class="pill-input" type="number" step="0.1" min="0.1" placeholder="Transition time (second)" /></label>
+        <label class="setting-row"><span class="setting-label">Time show (second) — 0 = tetap tampil</span><input id="rtTimeShow" class="pill-input" type="number" step="1" min="0" placeholder="Time show (second)" /></label>
+        <label class="setting-row"><span class="setting-label">Interval (second) — 0 = manual</span><input id="rtInterval" class="pill-input" type="number" step="1" min="0" placeholder="Interval (second)" /></label>
+      </div>
+      <div class="btn-row">
+        <button id="rtSaveSettings" class="btn-lg btn-green" type="button">Save</button>
+        <button id="rtResetSettings" class="btn-lg btn-red" type="button">Reset</button>
+      </div>
+
+      <div class="sub-label">Jadwal Sholat Otomatis (API Kemenag)</div>
+      <div class="api-box">
+        <div class="api-box-row">
+          <input id="prayerCityInput" class="pill-input" type="text" placeholder="Kota (mis: Pelaihari)" value="Pelaihari" />
+          <button id="fetchPrayerBtn" class="btn-green api-btn" type="button">Ambil Jadwal</button>
+        </div>
+        <div class="api-meta">
+          <label class="api-check">
+            <input id="autoPrayerCheck" type="checkbox" checked />
+            Auto-update item #1 Running Text
+          </label>
+          <span id="prayerStatus">Siap mengambil data (Aladhan API)</span>
+        </div>
+      </div>
+
+      <div class="sub-label">Add Content</div>
+      <textarea id="rtInputContent" class="pill-textarea" placeholder="Content"></textarea>
+      <div class="btn-row-right">
+        <button id="rtCancelEdit" class="btn-right-primary btn-neutral" type="button" style="display:none;min-width:110px;">Cancel</button>
+        <button id="rtSaveContent" class="btn-right-primary btn-green" type="button">Save</button>
+      </div>
+
+      <div class="sub-label">Contents</div>
+      <div id="contentsList" class="item-list"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'obs_lower_third_state_v2';
+      const CHANNEL_NAME = 'obs_lower_third_channel_v2';
+      const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+      const DEFAULT_STATE = {
+        lowerThird: {
+          visible: true,
+          transition: 0.65,
+          timeShow: 0,
+          interval: 0,
+          activeIndex: 0,
+          speakers: [
+            { id: 'sp-1', name: 'Habib Abdillah Yahya Al Habsy', subtitle: "Majelis Ta'lim Ahbaabul Musthofa" },
+            { id: 'sp-2', name: 'Habib Syech Bin Abdul Qodir Assegaf', subtitle: "Majelis Ta'lim Ahbaabul Musthofa" }
+          ]
+        },
+        runningText: {
+          visible: false,
+          enabled: true,
+          remainingMs: 0,
+          endsAt: null,
+          transition: 0.65,
+          timeShow: 0,
+          interval: 0,
+          activeIndex: 0,
+          prayerCity: 'Pelaihari',
+          autoPrayer: true,
+          lastPrayerDate: '',
+          items: [
+            { id: 'rt-1', content: 'Imsak: 04:29 | Subuh: 04:39 | Terbit: 05:53 | Dzhuhur: 12:08 | Ashar: 15:32 | Maghrib: 18:19 | Isya: 19:33' },
+            { id: 'rt-2', content: "Selamat Datang di Majelis Ta'lim Ahbaabul Musthofa • Mohon menjaga ketertiban dan kekhusyukan selama acara berlangsung." }
+          ]
+        }
+      };
+
+      let state = loadState();
+      let editingSpeakerId = null;
+      let editingContentId = null;
+      let channel = null;
+      let toastTimer = null;
+
+      try { channel = new BroadcastChannel(CHANNEL_NAME); } catch (e) {}
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveAndBroadcast(triggerTimers = true) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (channel) {
+          try { channel.postMessage({ type: 'STATE_UPDATE', state, triggerTimers }); } catch (e) {}
+        }
+        render();
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function updatePreviewClock() {
+        const now = new Date();
+        document.getElementById('rtPreviewDate').textContent = `${now.getDate()} ${MONTHS_SHORT[now.getMonth()]} ${now.getFullYear()}`;
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('rtPreviewTime').textContent = `${hh}:${mm}:${ss}`;
+      }
+
+      function render() {
+        const lt = state.lowerThird;
+        const ltPill = document.getElementById('ltStatusPill');
+        ltPill.textContent = lt.visible ? 'LIVE' : 'HIDDEN';
+        ltPill.className = 'status-pill ' + (lt.visible ? 'live' : 'hidden');
+
+        const activeSp = lt.speakers[lt.activeIndex] || lt.speakers[0] || { name: 'Nama Pembicara', subtitle: 'Subtitle' };
+        document.getElementById('ltPreviewName').textContent = activeSp.name;
+        document.getElementById('ltPreviewSub').textContent = activeSp.subtitle || '';
+        document.getElementById('ltPreviewSubBar').style.display = activeSp.subtitle ? 'block' : 'none';
+
+        document.getElementById('ltTransition').value = lt.transition;
+        document.getElementById('ltTimeShow').value = lt.timeShow;
+        document.getElementById('ltInterval').value = lt.interval;
+
+        const spList = document.getElementById('speakersList');
+        if (!lt.speakers.length) {
+          spList.innerHTML = '<div class="empty-msg">Belum ada daftar speaker. Tambahkan di form atas.</div>';
+        } else {
+          spList.innerHTML = lt.speakers.map((sp, idx) => `
+            <div class="item-card ${idx === lt.activeIndex ? 'active' : ''}">
+              <div class="item-text" title="${escapeHtml(sp.name)} - ${escapeHtml(sp.subtitle)}">${escapeHtml(sp.name)}${sp.subtitle ? ' - ' + escapeHtml(sp.subtitle) : ''}</div>
+              <div class="item-actions">
+                <button class="btn-sm btn-green" data-action="show-sp" data-id="${sp.id}" type="button">Show</button>
+                <button class="btn-sm btn-gold" data-action="edit-sp" data-id="${sp.id}" type="button">Edit</button>
+                <button class="btn-sm btn-red" data-action="del-sp" data-id="${sp.id}" type="button">Delete</button>
+              </div>
             </div>
-        <div class="btn-group">
-            <button id="btn-save-settings" class="btn btn-green">SAVE</button>
-            <button id="btn-reset-settings" class="btn btn-red">RESET</button>
-        </div>
-    </div>
+          `).join('');
+        }
 
-    <div class="card">
-        <div class="section-title">➕ ADD TITLE AND DESCRIPTION</div>
-        <div class="input-group">
-            <input type="text" id="input-title" placeholder="TITLE">
-        </div>
-        <div class="input-group">
-            <input type="text" id="input-desc" placeholder="DESCRIPTION">
-        </div>
-        <button id="btn-add-list" class="btn btn-green btn-full">ADD</button>
-    </div>
+        const rt = state.runningText;
+        const rtPill = document.getElementById('rtStatusPill');
+        rtPill.textContent = rt.visible ? 'LIVE' : 'HIDDEN';
+        rtPill.className = 'status-pill ' + (rt.visible ? 'live' : 'hidden');
 
-    <div class="card">
-        <div class="section-title">📜 LISTS</div>
-        <div id="lists-container">
+        const activeRt = rt.items[rt.activeIndex] || rt.items[0] || { content: 'Content...' };
+        document.getElementById('rtPreviewText').textContent = activeRt.content;
+
+        document.getElementById('rtTransition').value = rt.transition;
+        document.getElementById('rtTimeShow').value = rt.timeShow;
+        document.getElementById('rtInterval').value = rt.interval;
+
+        const ctList = document.getElementById('contentsList');
+        if (!rt.items.length) {
+          ctList.innerHTML = '<div class="empty-msg">Belum ada daftar teks berjalan. Tambahkan di form atas.</div>';
+        } else {
+          ctList.innerHTML = rt.items.map((item, idx) => `
+            <div class="item-card ${idx === rt.activeIndex ? 'active' : ''}">
+              <div class="item-text" title="${escapeHtml(item.content)}">${escapeHtml(item.content)}</div>
+              <div class="item-actions">
+                <button class="btn-sm btn-green" data-action="show-rt" data-id="${item.id}" type="button">Show</button>
+                <button class="btn-sm btn-gold" data-action="edit-rt" data-id="${item.id}" type="button">Edit</button>
+                <button class="btn-sm btn-red" data-action="del-rt" data-id="${item.id}" type="button">Delete</button>
+              </div>
             </div>
-    </div>
+          `).join('');
+        }
+      }
 
-    <div class="card">
-        <div class="section-title">🕌 JADWAL SHOLAT RUNNING TEXT</div>
-        <div class="api-group">
-            <input type="text" id="input-kota" placeholder="Masukkan Nama Kota (Contoh: jakarta, surabaya)..." value="Tanah Laut">
-            <button id="btn-fetch-sholat" class="btn btn-blue">🔄 GET DATA</button>
-        </div>
-        <div class="input-group" style="margin-top: 10px;">
-            <label style="text-align: left; margin-bottom: 5px;">Preview / Custom Running Text:</label>
-            <textarea id="running-text-preview" rows="2" placeholder="Data running text akan muncul di sini..."></textarea>
-        </div>
-    </div>
+      // Lower Third controls (auto-hides Running Text)
+      function pauseRtForLt() {
+        if (state.runningText.visible) {
+          state.runningText.enabled = true;
+          if (Number(state.runningText.timeShow) > 0 && state.runningText.endsAt) {
+            state.runningText.remainingMs = Math.max(0, state.runningText.endsAt - Date.now());
+          }
+          state.runningText.visible = false;
+        }
+      }
 
-    <script src="src/controller.js"></script>
+      function resumeRtIfEligible() {
+        if (!state.runningText.enabled) return false;
+        const rtShowSec = Number(state.runningText.timeShow) || 0;
+        if (rtShowSec === 0) {
+          state.runningText.visible = true;
+          state.runningText.endsAt = null;
+          return true;
+        }
+        if (Number(state.runningText.remainingMs) > 500) {
+          state.runningText.visible = true;
+          state.runningText.endsAt = Date.now() + Number(state.runningText.remainingMs);
+          return true;
+        }
+        state.runningText.enabled = false;
+        state.runningText.remainingMs = 0;
+        state.runningText.endsAt = null;
+        return false;
+      }
+
+      document.getElementById('ltShowBtn').addEventListener('click', () => {
+        pauseRtForLt();
+        state.lowerThird.visible = true;
+        saveAndBroadcast(true);
+        showToast('Lower Third ditampilkan (Running Text dijeda)');
+      });
+
+      document.getElementById('ltHideBtn').addEventListener('click', () => {
+        state.lowerThird.visible = false;
+        const resumed = resumeRtIfEligible();
+        saveAndBroadcast(true);
+        showToast(resumed ? 'Lower Third selesai — Running Text dibuka lagi' : 'Lower Third disembunyikan');
+      });
+
+      document.getElementById('ltSaveSettings').addEventListener('click', () => {
+        state.lowerThird.transition = Math.max(0.1, parseFloat(document.getElementById('ltTransition').value) || 0.65);
+        state.lowerThird.timeShow = Math.max(0, parseFloat(document.getElementById('ltTimeShow').value) || 0);
+        state.lowerThird.interval = Math.max(0, parseFloat(document.getElementById('ltInterval').value) || 0);
+        saveAndBroadcast(true);
+        showToast('Pengaturan Lower Third disimpan');
+      });
+
+      document.getElementById('ltResetSettings').addEventListener('click', () => {
+        state.lowerThird.transition = DEFAULT_STATE.lowerThird.transition;
+        state.lowerThird.timeShow = DEFAULT_STATE.lowerThird.timeShow;
+        state.lowerThird.interval = DEFAULT_STATE.lowerThird.interval;
+        saveAndBroadcast(true);
+        showToast('Pengaturan Lower Third direset');
+      });
+
+      document.getElementById('ltAddSpeaker').addEventListener('click', () => {
+        const nameEl = document.getElementById('ltInputName');
+        const subEl = document.getElementById('ltInputSub');
+        const name = nameEl.value.trim();
+        const subtitle = subEl.value.trim();
+        if (!name) {
+          showToast('Nama (Title) wajib diisi');
+          nameEl.focus();
+          return;
+        }
+        if (editingSpeakerId) {
+          const idx = state.lowerThird.speakers.findIndex(s => s.id === editingSpeakerId);
+          if (idx >= 0) {
+            state.lowerThird.speakers[idx].name = name;
+            state.lowerThird.speakers[idx].subtitle = subtitle;
+          }
+          editingSpeakerId = null;
+          document.getElementById('ltAddSpeaker').textContent = 'Add';
+          document.getElementById('ltCancelEdit').style.display = 'none';
+          showToast('Speaker diperbarui');
+        } else {
+          state.lowerThird.speakers.push({ id: 'sp-' + Date.now(), name, subtitle });
+          showToast('Speaker ditambahkan');
+        }
+        nameEl.value = '';
+        subEl.value = '';
+        saveAndBroadcast(false);
+      });
+
+      document.getElementById('ltCancelEdit').addEventListener('click', () => {
+        editingSpeakerId = null;
+        document.getElementById('ltInputName').value = '';
+        document.getElementById('ltInputSub').value = '';
+        document.getElementById('ltAddSpeaker').textContent = 'Add';
+        document.getElementById('ltCancelEdit').style.display = 'none';
+      });
+
+      document.getElementById('speakersList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const idx = state.lowerThird.speakers.findIndex(s => s.id === id);
+        if (idx < 0) return;
+
+        if (btn.dataset.action === 'show-sp') {
+          pauseRtForLt();
+          state.lowerThird.activeIndex = idx;
+          state.lowerThird.visible = true;
+          saveAndBroadcast(true);
+          showToast('Menampilkan: ' + state.lowerThird.speakers[idx].name);
+        } else if (btn.dataset.action === 'edit-sp') {
+          const sp = state.lowerThird.speakers[idx];
+          editingSpeakerId = sp.id;
+          document.getElementById('ltInputName').value = sp.name;
+          document.getElementById('ltInputSub').value = sp.subtitle;
+          document.getElementById('ltAddSpeaker').textContent = 'Update';
+          document.getElementById('ltCancelEdit').style.display = 'inline-flex';
+          document.getElementById('ltInputName').focus();
+        } else if (btn.dataset.action === 'del-sp') {
+          state.lowerThird.speakers.splice(idx, 1);
+          if (state.lowerThird.activeIndex >= state.lowerThird.speakers.length) {
+            state.lowerThird.activeIndex = Math.max(0, state.lowerThird.speakers.length - 1);
+          }
+          if (editingSpeakerId === id) document.getElementById('ltCancelEdit').click();
+          saveAndBroadcast(false);
+          showToast('Speaker dihapus');
+        }
+      });
+
+      // Running Text controls (auto-hides Lower Third)
+      document.getElementById('rtShowBtn').addEventListener('click', () => {
+        state.runningText.enabled = true;
+        state.runningText.visible = true;
+        const sec = Number(state.runningText.timeShow) || 0;
+        state.runningText.remainingMs = sec > 0 ? sec * 1000 : 0;
+        state.runningText.endsAt = sec > 0 ? Date.now() + sec * 1000 : null;
+        state.lowerThird.visible = false;
+        saveAndBroadcast(true);
+        showToast('Running Text ditampilkan (Lower Third disembunyikan)');
+      });
+
+      document.getElementById('rtHideBtn').addEventListener('click', () => {
+        state.runningText.enabled = false;
+        state.runningText.visible = false;
+        state.runningText.remainingMs = 0;
+        state.runningText.endsAt = null;
+        saveAndBroadcast(true);
+        showToast('Running Text disembunyikan');
+      });
+
+      document.getElementById('rtSaveSettings').addEventListener('click', () => {
+        state.runningText.transition = Math.max(0.1, parseFloat(document.getElementById('rtTransition').value) || 0.65);
+        state.runningText.timeShow = Math.max(0, parseFloat(document.getElementById('rtTimeShow').value) || 0);
+        state.runningText.interval = Math.max(0, parseFloat(document.getElementById('rtInterval').value) || 0);
+        saveAndBroadcast(true);
+        showToast('Pengaturan Running Text disimpan');
+      });
+
+      document.getElementById('rtResetSettings').addEventListener('click', () => {
+        state.runningText.transition = DEFAULT_STATE.runningText.transition;
+        state.runningText.timeShow = DEFAULT_STATE.runningText.timeShow;
+        state.runningText.interval = DEFAULT_STATE.runningText.interval;
+        saveAndBroadcast(true);
+        showToast('Pengaturan Running Text direset');
+      });
+
+      document.getElementById('rtSaveContent').addEventListener('click', () => {
+        const input = document.getElementById('rtInputContent');
+        const content = input.value.trim();
+        if (!content) {
+          showToast('Isi content terlebih dahulu');
+          input.focus();
+          return;
+        }
+        if (editingContentId) {
+          const idx = state.runningText.items.findIndex(i => i.id === editingContentId);
+          if (idx >= 0) state.runningText.items[idx].content = content;
+          editingContentId = null;
+          document.getElementById('rtSaveContent').textContent = 'Save';
+          document.getElementById('rtCancelEdit').style.display = 'none';
+          showToast('Running Text diperbarui');
+        } else {
+          state.runningText.items.push({ id: 'rt-' + Date.now(), content });
+          showToast('Running Text ditambahkan');
+        }
+        input.value = '';
+        saveAndBroadcast(false);
+      });
+
+      document.getElementById('rtCancelEdit').addEventListener('click', () => {
+        editingContentId = null;
+        document.getElementById('rtInputContent').value = '';
+        document.getElementById('rtSaveContent').textContent = 'Save';
+        document.getElementById('rtCancelEdit').style.display = 'none';
+      });
+
+      document.getElementById('contentsList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const idx = state.runningText.items.findIndex(i => i.id === id);
+        if (idx < 0) return;
+
+        if (btn.dataset.action === 'show-rt') {
+          state.runningText.activeIndex = idx;
+          state.runningText.enabled = true;
+          state.runningText.visible = true;
+          const sec = Number(state.runningText.timeShow) || 0;
+          state.runningText.remainingMs = sec > 0 ? sec * 1000 : 0;
+          state.runningText.endsAt = sec > 0 ? Date.now() + sec * 1000 : null;
+          state.lowerThird.visible = false;
+          saveAndBroadcast(true);
+          showToast('Running Text ditampilkan (Lower Third disembunyikan)');
+        } else if (btn.dataset.action === 'edit-rt') {
+          const item = state.runningText.items[idx];
+          editingContentId = item.id;
+          document.getElementById('rtInputContent').value = item.content;
+          document.getElementById('rtSaveContent').textContent = 'Update';
+          document.getElementById('rtCancelEdit').style.display = 'inline-flex';
+          document.getElementById('rtInputContent').focus();
+        } else if (btn.dataset.action === 'del-rt') {
+          state.runningText.items.splice(idx, 1);
+          if (state.runningText.activeIndex >= state.runningText.items.length) {
+            state.runningText.activeIndex = Math.max(0, state.runningText.items.length - 1);
+          }
+          if (editingContentId === id) document.getElementById('rtCancelEdit').click();
+          saveAndBroadcast(false);
+          showToast('Running Text dihapus');
+        }
+      });
+
+      // Prayer Times API (Aladhan - Method 20 = KEMENAG RI)
+      const prayerCityInput = document.getElementById('prayerCityInput');
+      const autoPrayerCheck = document.getElementById('autoPrayerCheck');
+      const prayerStatusEl = document.getElementById('prayerStatus');
+      const fetchPrayerBtn = document.getElementById('fetchPrayerBtn');
+
+      if (state.runningText.prayerCity) prayerCityInput.value = state.runningText.prayerCity;
+      if (typeof state.runningText.autoPrayer === 'boolean') autoPrayerCheck.checked = state.runningText.autoPrayer;
+
+      async function fetchPrayerTimes(silent) {
+        const city = (prayerCityInput.value || 'Pelaihari').trim();
+        state.runningText.prayerCity = city;
+        state.runningText.autoPrayer = autoPrayerCheck.checked;
+        prayerStatusEl.textContent = 'Mengambil jadwal...';
+        fetchPrayerBtn.disabled = true;
+
+        try {
+          const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=Indonesia&method=20`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          const t = json && json.data && json.data.timings;
+          if (!t) throw new Error('Data jadwal kosong');
+
+          const clean = (v) => String(v || '').split(' ')[0];
+          const formatted = `Jadwal Sholat ${city}: Imsak: ${clean(t.Imsak)} | Subuh: ${clean(t.Fajr)} | Terbit: ${clean(t.Sunrise)} | Dzhuhur: ${clean(t.Dhuhr)} | Ashar: ${clean(t.Asr)} | Maghrib: ${clean(t.Maghrib)} | Isya: ${clean(t.Isha)}`;
+
+          const todayKey = new Date().toISOString().slice(0, 10);
+          state.runningText.lastPrayerDate = todayKey;
+
+          if (autoPrayerCheck.checked) {
+            if (state.runningText.items.length > 0) {
+              state.runningText.items[0].content = formatted;
+            } else {
+              state.runningText.items.push({ id: 'rt-prayer', content: formatted });
+            }
+          }
+
+          prayerStatusEl.textContent = `Aktif (${city}) • Update ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+          saveAndBroadcast(false);
+          if (!silent) showToast('Jadwal sholat ' + city + ' berhasil diperbarui');
+        } catch (err) {
+          prayerStatusEl.textContent = 'Gagal konek API — memakai data tersimpan';
+          if (!silent) showToast('Gagal mengambil jadwal sholat dari API');
+        } finally {
+          fetchPrayerBtn.disabled = false;
+        }
+      }
+
+      fetchPrayerBtn.addEventListener('click', () => fetchPrayerTimes(false));
+      autoPrayerCheck.addEventListener('change', () => {
+        state.runningText.autoPrayer = autoPrayerCheck.checked;
+        saveAndBroadcast(false);
+      });
+
+      // Sync back when overlay auto-completes timers
+      let lastRawCtrl = '';
+      try { lastRawCtrl = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) {}
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY && event.newValue && event.newValue !== lastRawCtrl) {
+          lastRawCtrl = event.newValue;
+          try {
+            state = JSON.parse(event.newValue);
+            render();
+          } catch (e) {}
+        }
+      });
+
+      updatePreviewClock();
+      setInterval(() => {
+        updatePreviewClock();
+        const todayKey = new Date().toISOString().slice(0, 10);
+        if (autoPrayerCheck.checked && state.runningText.lastPrayerDate !== todayKey) {
+          fetchPrayerTimes(true);
+        }
+      }, 1000);
+      render();
+      if (autoPrayerCheck.checked) {
+        fetchPrayerTimes(true);
+      }
+    })();
+  </script>
 </body>
 </html>
