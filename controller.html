@@ -1089,7 +1089,7 @@
           if (!t) throw new Error('Data jadwal kosong');
 
           const clean = (v) => String(v || '').split(' ')[0];
-          const formatted = `Jadwal Sholat ${city}: Imsak: ${clean(t.Imsak)} | Subuh: ${clean(t.Fajr)} | Terbit: ${clean(t.Sunrise)} | Dzhuhur: ${clean(t.Dhuhr)} | Ashar: ${clean(t.Asr)} | Maghrib: ${clean(t.Maghrib)} | Isya: ${clean(t.Isha)}`;
+          const formatted = `Jadwal Sholat Wilayah ${city} dan sekitarnya Imsak: ${clean(t.Imsak)} | Subuh: ${clean(t.Fajr)} | Terbit: ${clean(t.Sunrise)} | Dzhuhur: ${clean(t.Dhuhr)} | Ashar: ${clean(t.Asr)} | Maghrib: ${clean(t.Maghrib)} | Isya: ${clean(t.Isha)} | `;
 
           const todayKey = new Date().toISOString().slice(0, 10);
           state.runningText.lastPrayerDate = todayKey;
